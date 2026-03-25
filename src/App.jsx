@@ -64,7 +64,9 @@ export default function App() {
     }).filter(d => d.hours > 0 && d.id !== '-');
   }, []);
 
-  // --- Logic Ordering (FIXED: Declaring mapped/filtered BEFORE assessment/kpis) ---
+  // --- Logic Ordering (FIXED: Declarations must be in this specific order) ---
+  
+  // 1. Map Names
   const mappedData = useMemo(() => {
     return rawData.map(item => ({
       ...item,
@@ -73,6 +75,7 @@ export default function App() {
     }));
   }, [rawData, nameMapping]);
 
+  // 2. Filter Data
   const filteredData = useMemo(() => {
     return mappedData.filter(item => 
       (item.name.toLowerCase().includes(filters.search.toLowerCase()) || item.id.includes(filters.search)) &&
@@ -80,6 +83,7 @@ export default function App() {
     );
   }, [mappedData, filters]);
 
+  // 3. Process Assessment (Depends on filteredData)
   const assessmentData = useMemo(() => {
     const summary = filteredData.reduce((acc, item) => {
       if (!acc[item.id]) acc[item.id] = { ...item, totalHours: 0 };
@@ -92,6 +96,7 @@ export default function App() {
     })).sort((a, b) => a.isPassed === b.isPassed ? b.totalHours - a.totalHours : a.isPassed ? -1 : 1);
   }, [filteredData, maxLeaveHours]);
 
+  // 4. Calculate KPIs (Depends on filteredData)
   const kpis = useMemo(() => ({
     total: filteredData.reduce((s, i) => s + i.hours, 0).toLocaleString(),
     count: new Set(filteredData.map(i => i.id)).size.toLocaleString()
